@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Vixen's Training Central — Local Admin Demo</title>
+  <style>
+    :root{--bg:#f6f6f8;--card:#ffffff;--muted:#6b7280;--accent:#6b46c1;--accent-2:#5b21b6}
+    *{box-sizing:border-box}
+    body{font-family:Inter,ui-sans-serif,system-ui,Segoe UI,Roboto,Helvetica,Arial; margin:0; background:var(--bg); color:#111}
+    header{background:#07203b;border-bottom:4px solid #063047;color:white;padding:10px 20px;display:flex;align-items:center;justify-content:space-between}
+    header h1{margin:6px 0;font-size:18px}
+    .container{max-width:980px;margin:36px auto;padding:0 20px}
+    .grid{display:grid;grid-template-columns:1fr;gap:20px}
+    @media(min-width:900px){.grid{grid-template-columns:1fr 1fr}}
+    .card{background:var(--card);padding:18px;border-radius:10px;box-shadow:0 1px 0 rgba(0,0,0,0.04);border:1px solid rgba(0,0,0,0.04)}
+    .big{grid-column:1/-1}
+    .icon{width:56px;height:56px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;background:#efe7ff;margin-right:12px}
+    h2{margin:0 0 6px 0}
+    p.muted{color:var(--muted);margin:0}
+    .btn{display:inline-block;padding:10px 14px;border-radius:8px;border:none;cursor:pointer}
+    .btn-primary{background:var(--accent);color:white}
+    .btn-ghost{background:transparent;border:1px solid #ddd}
+    .right{display:flex;gap:10px;align-items:center}
+    .admin-btn{background:#fff;color:#063047;border-radius:8px;padding:8px 12px;cursor:pointer}
+    .upcoming-list{margin-top:12px}
+    .upcoming-item{display:flex;align-items:center;gap:10px;padding:10px;border-radius:8px;background:#fafafa;border:1px solid #f0edf8}
+    .badge-live{background:#e11d48;color:white;padding:6px 8px;border-radius:999px;font-weight:600}
+    .muted-small{color:var(--muted);font-size:14px}
+
+    /* modal */
+    .modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,0.35);display:none;align-items:center;justify-content:center}
+    .modal{background:white;padding:18px;border-radius:10px;min-width:320px;box-shadow:0 10px 30px rgba(2,6,23,0.2)}
+    .row{display:flex;gap:10px;align-items:center}
+    input[type=text], input[type=password], textarea, select{width:100%;padding:10px;border-radius:8px;border:1px solid #ddd}
+
+    /* maintenance overlay */
+    .maintenance{position:fixed;inset:0;background:white;display:none;align-items:center;justify-content:center;z-index:9999;flex-direction:column}
+    .maintenance h3{margin:0 0 8px 0}
+    .small-muted{color:#6b7280}
+
+    footer{margin-top:40px;text-align:center;color:var(--muted);font-size:14px}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Vixen's Training Central</h1>
+    <div class="right">
+      <button id="adminOpen" class="admin-btn">Admin</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="grid">
+      <div class="card big" id="tiktokCard">
+        <div style="display:flex;align-items:center">
+          <div class="icon">🎵</div>
+          <div style="flex:1">
+            <h2 id="tiktokTitle">TikTok Live Sessions</h2>
+            <p class="muted">@vixenvondutch</p>
+          </div>
+          <div id="tiktokStatusArea" style="text-align:right">
+            <!-- status or go-live button appears here -->
+          </div>
+        </div>
+        <div style="margin-top:14px" id="tiktokBody">
+          <p class="muted">No upcoming live sessions scheduled yet. Check back soon!</p>
+          <div style="margin-top:10px"><button id="visitTt" class="btn btn-ghost">Visit TikTok Profile</button></div>
+        </div>
+      </div>
+
+      <div class="card" id="upcomingCard">
+        <div style="display:flex;align-items:center">
+          <div class="icon">📅</div>
+          <div>
+            <h2>Upcoming Lives</h2>
+            <p class="muted">Shows scheduled or upcoming live sessions</p>
+          </div>
+        </div>
+
+        <div class="upcoming-list" id="upcomingList">
+          <!-- upcoming items injected here -->
+        </div>
+      </div>
+
+      <div class="card" id="discordCard">
+        <div style="display:flex;align-items:center">
+          <div class="icon">💬</div>
+          <div style="flex:1">
+            <h2>Join Our Community</h2>
+            <p class="muted">Connect on Discord</p>
+          </div>
+          <div style="text-align:right">
+            <button id="visitDc" class="btn btn-primary">Join Discord Server</button>
+          </div>
+        </div>
+        <p class="muted-small" style="margin-top:12px">Join our Discord community to connect with fellow seekers, ask questions, share experiences, and stay updated with announcements.</p>
+      </div>
+    </section>
+
+    <footer>© 2025 Vixen's Training Central. All rights reserved.</footer>
+  </main>
+
+  <!-- Admin modal -->
+  <div id="modal" class="modal-backdrop">
+    <div class="modal" role="dialog">
+      <div id="modalContent">
+        <h3 id="modalTitle">Admin Login</h3>
+        <div style="margin-top:10px">
+          <input id="adminPassword" type="password" placeholder="Enter admin password" />
+        </div>
+        <div style="margin-top:12px;display:flex;gap:8px;justify-content:flex-end">
+          <button id="closeModal" class="btn btn-ghost">Cancel</button>
+          <button id="unlockBtn" class="btn btn-primary">Unlock</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Admin panel (shown after auth) -->
+  <div id="adminPanelModal" class="modal-backdrop">
+    <div class="modal" style="min-width:520px">
+      <h3>Admin Panel</h3>
+      <div style="margin-top:10px;display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <div>
+          <label class="small-muted">Maintenance Mode</label>
+          <div style="display:flex;gap:8px;margin-top:6px">
+            <button id="enableMaintenance" class="btn btn-ghost">Enable</button>
+            <button id="disableMaintenance" class="btn">Disable</button>
+          </div>
+        </div>
+
+        <div>
+          <label class="small-muted">Set "Live" Target</label>
+          <select id="liveTarget">
+            <option value="tt">TikTok (@vixenvondutch)</option>
+            <option value="dc">Discord (invite)</option>
+            <option value="other">Other Link</option>
+          </select>
+          <input id="otherLink" type="text" placeholder="Custom URL (if Other)" style="margin-top:8px" />
+          <div style="margin-top:8px;display:flex;gap:8px;align-items:center">
+            <label><input type="checkbox" id="openAfterGoLive" /> Open after going live</label>
+          </div>
+        </div>
+
+        <div style="grid-column:1/-1">
+          <label class="small-muted">Control: Set Live</label>
+          <div style="display:flex;gap:8px;margin-top:8px">
+            <button id="goLiveBtn" class="btn btn-primary">Go Live</button>
+            <button id="endLiveBtn" class="btn btn-ghost">End Live</button>
+            <button id="closeAdmin" class="btn btn-ghost" style="margin-left:auto">Close</button>
+          </div>
+        </div>
+
+        <div style="grid-column:1/-1">
+          <hr />
+          <h4 style="margin:8px 0">Manage Upcoming Lives</h4>
+          <div style="display:flex;gap:8px">
+            <input id="newLiveTitle" type="text" placeholder="Title (e.g. Tarot Reading)" />
+            <input id="newLiveTime" type="text" placeholder="Date/time (friendly text)" />
+            <button id="addUpcoming" class="btn btn-primary">Add</button>
+          </div>
+          <p class="muted-small" style="margin-top:6px">Upcoming items are stored in your browser (localStorage). This is a local demo — not secure for production.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Maintenance overlay -->
+  <div id="maintenanceOverlay" class="maintenance">
+    <div style="text-align:center;max-width:480px;padding:24px">
+      <h3>Site Under Maintenance</h3>
+      <p class="small-muted">We've temporarily closed the site for maintenance. Check back soon!</p>
+      <div style="margin-top:14px">
+        <button id="maintAdmin" class="btn btn-primary">Admin Unlock</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ========== CONFIG (user-provided values) ===========
+    const ADMIN_PASSWORD = 'Guss14726'; // provided by user (client-side demo)
+    const TIKTOK_URL = 'https://www.tiktok.com/@vixenvondutch';
+    const DISCORD_URL = 'https://discord.gg/AFFupVqjTV';
+    // ====================================================
+
+    const modal = document.getElementById('modal');
+    const adminOpen = document.getElementById('adminOpen');
+    const unlockBtn = document.getElementById('unlockBtn');
+    const closeModal = document.getElementById('closeModal');
+    const adminPassword = document.getElementById('adminPassword');
+
+    const adminPanelModal = document.getElementById('adminPanelModal');
+    const enableMaintenance = document.getElementById('enableMaintenance');
+    const disableMaintenance = document.getElementById('disableMaintenance');
+    const maintenanceOverlay = document.getElementById('maintenanceOverlay');
+    const maintAdmin = document.getElementById('maintAdmin');
+
+    const goLiveBtn = document.getElementById('goLiveBtn');
+    const endLiveBtn = document.getElementById('endLiveBtn');
+    const liveTarget = document.getElementById('liveTarget');
+    const otherLink = document.getElementById('otherLink');
+    const openAfterGoLive = document.getElementById('openAfterGoLive');
+    const tiktokStatusArea = document.getElementById('tiktokStatusArea');
+    const tiktokBody = document.getElementById('tiktokBody');
+    const visitTt = document.getElementById('visitTt');
+    const visitDc = document.getElementById('visitDc');
+
+    const addUpcoming = document.getElementById('addUpcoming');
+    const newLiveTitle = document.getElementById('newLiveTitle');
+    const newLiveTime = document.getElementById('newLiveTime');
+    const upcomingList = document.getElementById('upcomingList');
+
+    const closeAdmin = document.getElementById('closeAdmin');
+
+    // utility
+    function showModal(el){el.style.display='flex'}
+    function hideModal(el){el.style.display='none'}
+
+    // Admin login flow (simple client-side check)
+    adminOpen.addEventListener('click', ()=>{ showModal(modal); adminPassword.value=''; adminPassword.focus(); })
+    closeModal.addEventListener('click', ()=> hideModal(modal));
+    unlockBtn.addEventListener('click', attemptUnlock);
+    adminPassword.addEventListener('keydown', (e)=>{ if(e.key==='Enter') attemptUnlock(); });
+
+    function attemptUnlock(){
+      if(adminPassword.value === ADMIN_PASSWORD){
+        hideModal(modal);
+        showAdminPanel();
+      } else {
+        alert('Incorrect password');
+      }
+    }
+
+    function showAdminPanel(){
+      showModal(adminPanelModal);
+    }
+    closeAdmin.addEventListener('click', ()=> hideModal(adminPanelModal));
+
+    // Maintenance controls
+    enableMaintenance.addEventListener('click', ()=>{
+      localStorage.setItem('maintenance','1');
+      applyMaintenance();
+      alert('Maintenance enabled');
+    });
+    disableMaintenance.addEventListener('click', ()=>{
+      localStorage.removeItem('maintenance');
+      applyMaintenance();
+      alert('Maintenance disabled');
+    });
+
+    maintAdmin.addEventListener('click', ()=>{ showModal(modal); });
+
+    function applyMaintenance(){
+      if(localStorage.getItem('maintenance')){
+        maintenanceOverlay.style.display='flex';
+      } else {
+        maintenanceOverlay.style.display='none';
+      }
+    }
+
+    // Live controls
+    function setLiveState(isLive, target){
+      tiktokStatusArea.innerHTML = isLive ? `<div style="text-align:right"><span class=\"badge-live\">LIVE</span><div style=\"margin-top:8px\"><button id=\"openLiveBtn\" class=\"btn btn-primary\">Open Live</button></div></div>` : '';
+      if(isLive){
+        // change body message
+        tiktokBody.innerHTML = `<p style=\"margin:0 0 8px 0;font-weight:600\">Currently Live!</p><p class=\"muted-small\">Streaming now — join the live session.</p>`;
+        // attach click
+        setTimeout(()=>{
+          const openLiveBtn = document.getElementById('openLiveBtn');
+          if(openLiveBtn) openLiveBtn.addEventListener('click', ()=>{
+            if(target === 'tt') window.open(TIKTOK_URL, '_blank');
+            else if(target === 'dc') window.open(DISCORD_URL, '_blank');
+            else if(target === 'other'){
+              const u = otherLink.value.trim(); if(u) window.open(u,'_blank'); else alert('No custom link set');
+            }
+          });
+        },50)
+      } else {
+        tiktokBody.innerHTML = `<p class=\"muted\">No upcoming live sessions scheduled yet. Check back soon!</p><div style=\"margin-top:10px\"><button id=\"visitTt\" class=\"btn btn-ghost\">Visit TikTok Profile</button></div>`;
+        document.getElementById('visitTt').addEventListener('click', ()=> window.open(TIKTOK_URL,'_blank'))
+      }
+      // persist state
+      localStorage.setItem('isLive', isLive ? '1':'0');
+      localStorage.setItem('liveTarget', target||'tt');
+    }
+
+    goLiveBtn.addEventListener('click', ()=>{
+      const target = liveTarget.value;
+      setLiveState(true, target);
+      hideModal(adminPanelModal);
+      if(openAfterGoLive.checked){
+        // short timeout so UI updates feel real
+        setTimeout(()=>{
+          if(target === 'tt') window.location.href = TIKTOK_URL;
+          else if(target === 'dc') window.location.href = DISCORD_URL;
+          else if(target === 'other'){ const u = otherLink.value.trim(); if(u) window.location.href = u; }
+        },300);
+      }
+    });
+    endLiveBtn.addEventListener('click', ()=>{ setLiveState(false); hideModal(adminPanelModal); });
+
+    // Upcoming lives management (localStorage)
+    function loadUpcoming(){
+      const raw = localStorage.getItem('upcomingLives');
+      let arr = [];
+      try{ arr = raw ? JSON.parse(raw) : []; }catch(e){ arr = [] }
+      renderUpcoming(arr);
+    }
+    function saveUpcoming(arr){ localStorage.setItem('upcomingLives', JSON.stringify(arr)); }
+    function renderUpcoming(arr){
+      upcomingList.innerHTML = '';
+      if(arr.length===0){ upcomingList.innerHTML = '<p class="muted-small">No upcoming lives set.</p>'; return }
+      arr.forEach((it, idx)=>{
+        const div = document.createElement('div'); div.className='upcoming-item';
+        div.innerHTML = `<div style="flex:1"><strong>${escapeHtml(it.title)}</strong><div class=\"muted-small\">${escapeHtml(it.time)}</div></div><div><button data-idx=\"${idx}\" class=\"btn btn-ghost\">Remove</button></div>`;
+        upcomingList.appendChild(div);
+      })
+      // attach remove
+      upcomingList.querySelectorAll('button[data-idx]').forEach(b=>b.addEventListener('click', (e)=>{
+        const idx = Number(e.currentTarget.getAttribute('data-idx'));
+        arr.splice(idx,1); saveUpcoming(arr); renderUpcoming(arr);
+      }))
+    }
+
+    addUpcoming.addEventListener('click', ()=>{
+      const title = newLiveTitle.value.trim(); const time = newLiveTime.value.trim();
+      if(!title || !time){ alert('Please add title and time'); return }
+      const raw = localStorage.getItem('upcomingLives'); let arr = raw ? JSON.parse(raw) : [];
+      arr.push({title,time}); saveUpcoming(arr); newLiveTitle.value=''; newLiveTime.value=''; renderUpcoming(arr);
+    });
+
+    // escape helper
+    function escapeHtml(s){ return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+    // initialize UI from storage
+    function init(){
+      applyMaintenance();
+      // load live state
+      const isLive = localStorage.getItem('isLive') === '1';
+      const target = localStorage.getItem('liveTarget') || 'tt';
+      if(isLive) setLiveState(true, target); else setLiveState(false);
+      // load upcoming
+      loadUpcoming();
+      // wire quick visit buttons
+      visitTt.addEventListener('click', ()=> window.open(TIKTOK_URL,'_blank'))
+      visitDc.addEventListener('click', ()=> window.open(DISCORD_URL,'_blank'))
+    }
+
+    // run
+    init();
+
+    // SECURITY NOTE in UI: since this is local-only, the password lives in the page source. For a production site you MUST use a server and proper authentication.
+  </script>
+</body>
+</html>
